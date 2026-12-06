@@ -1,0 +1,34 @@
+{
+  "headings": {
+    "name": "इंडिया टुडे एमपी",
+    "tagline": "मध्य प्रदेश की धड़कन • निष्पक्ष और तेज़",
+    "lead": "सुर्ख़ियाँ",
+    "updates": "ताज़ा अपडेट",
+    "picks": "चुनिंदा खबरें",
+    "popular": "सबसे ज़्यादा पढ़ी गईं"
+  },
+  "menu": [
+    { "href": "/", "label": "मुखपृष्ठ" },
+    { "href": "/section/gwalior", "label": "ग्वालियर" },
+    { "href": "/section/mp", "label": "मध्य प्रदेश" },
+    { "href": "/section/politics", "label": "राजनीति" },
+    { "href": "/section/crime", "label": "अपराध" },
+    { "href": "/section/administration", "label": "प्रशासन" },
+    { "href": "/section/education", "label": "शिक्षा" },
+    { "href": "/section/health", "label": "स्वास्थ्य" },
+    { "href": "/section/business", "label": "बिज़नेस" },
+    { "href": "/section/entertainment", "label": "मनोरंजन" },
+    { "href": "/section/lifestyle", "label": "जीवन शैली" },
+    { "href": "/section/jobs", "label": "नौकरी" },
+    { "href": "/section/india", "label": "देश" },
+    { "href": "/section/states", "label": "राज्य" },
+    { "href": "/section/world", "label": "दुनिया" },
+    { "href": "/section/sport", "label": "खेल" },
+    { "href": "/section/tech", "label": "टेक्नोलॉजी" }
+  ],
+  "sections": [
+    { "id": "front", "visible": true },
+    { "id": "picks", "visible": true },
+    { "id": "popular", "visible": true }
+  ]
+}

@@ -3,6 +3,7 @@ import { Brand } from "@/app/components";
 import Link from "next/link";
 import {
   Files,
+  PanelsTopLeft,
   SquarePen,
   ChartNoAxesColumnIncreasing,
   ExternalLink,
@@ -25,6 +26,7 @@ export default async function Studio({ children }) {
             <SquarePen size={17} />
             Write a story
           </Link>
+          <Link href="/admin/live"><PanelsTopLeft size={17} /> Live layout</Link>
           <Link href="/admin/analytics">
             <ChartNoAxesColumnIncreasing size={17} />
             Analytics

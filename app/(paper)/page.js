@@ -1,3 +1,4 @@
+import { HomeSections, LayoutText } from "@/app/layout-view";
 import { refreshPublisherFeed } from "@/lib/publisher-feed";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Radio, Zap } from "lucide-react";
@@ -36,9 +37,9 @@ export default async function Home() {
         </StoryLink>
         <ArrowRight size={17} />
       </div>
-      <div className="front">
+      <HomeSections front={<div className="front">
         <section className="lead-section">
-          <Rule aside={<small className="latin">TOP STORY</small>}>सुर्ख़ियाँ</Rule>
+          <Rule aside={<small className="latin">TOP STORY</small>}><LayoutText field="lead" /></Rule>
           <StoryCarousel count={slides.length}>
             {slides.map((story, index) => (
               <StoryLink
@@ -75,25 +76,25 @@ export default async function Home() {
           </StoryCarousel>
         </section>
         <aside className="wire">
-          <Rule aside={<Radio color="#c52924" size={20} />}>ताज़ा अपडेट</Rule>
+          <Rule aside={<Radio color="#c52924" size={20} />}><LayoutText field="updates" /></Rule>
           <Timeline items={items.slice(0, 3)} />
           <Link className="more" href="/updates">
             सभी अपडेट <ArrowRight size={15} />
           </Link>
         </aside>
       </div>
-      {picks.items.length > 0 && (
+      } picks={picks.items.length > 0 && (
         <section className="picks">
           <Rule aside={<small className="latin">EDITOR’S PICKS</small>}>
-            चुनिंदा खबरें
+            <LayoutText field="picks" />
           </Rule>
           <PicksFeed key={JSON.stringify(picks)} initial={picks} lead={lead.slug} />
         </section>
       )}
-      {popular.length > 0 && (
+      popular={popular.length > 0 && (
         <section className="popular">
           <Rule aside={<small className="latin">LAST 24 HOURS</small>}>
-            सबसे ज़्यादा पढ़ी गईं
+            <LayoutText field="popular" />
           </Rule>
           <ol>
             {popular.map((s) => (
@@ -105,7 +106,7 @@ export default async function Home() {
             ))}
           </ol>
         </section>
-      )}
+      )} />
     </>
   );
 }

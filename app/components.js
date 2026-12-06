@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight, Clock3 } from "lucide-react";
 import { desks } from "./news";
-export function Brand() {
+export function Brand({ name = "इंडिया टुडे एमपी", tagline = "मध्य प्रदेश की धड़कन • निष्पक्ष और तेज़" }) {
   return (
     <Link className="brand" href="/" aria-label="इंडिया टुडे एमपी मुखपृष्ठ">
       <img src="/india-today-mp.png" alt="" width="800" height="533" />
-      <span className="brand-type"><strong>इंडिया टुडे एमपी</strong><small>मध्य प्रदेश की धड़कन • निष्पक्ष और तेज़</small></span>
+      <span className="brand-type"><strong>{name}</strong><small>{tagline}</small></span>
     </Link>
   );
 }
