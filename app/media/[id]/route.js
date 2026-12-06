@@ -1,10 +1,7 @@
-import { db } from "@/lib/store";
+import { first } from "@/lib/store";
 export async function GET(req, { params }) {
-  const { id } = await params,
-    sql = db();
-  const item = sql
-    .prepare("SELECT type,length(bytes) size FROM media WHERE id=?")
-    .get(id);
+  const { id } = await params;
+  const item = await first("SELECT type,length(bytes) size FROM media WHERE id=?", id);
   if (!item) return new Response(null, { status: 404 });
   const headers = {
     "Content-Type": item.type,
@@ -32,9 +29,7 @@ export async function GET(req, { params }) {
   }
   headers["Content-Length"] = String(end - start + 1);
   return new Response(
-    sql
-      .prepare("SELECT substr(bytes,?,?) AS data FROM media WHERE id=?")
-      .get(start + 1, end - start + 1, id).data,
+    (await first("SELECT substr(bytes,?,?) AS data FROM media WHERE id=?", start + 1, end - start + 1, id)).data,
     { status: range ? 206 : 200, headers },
   );
 }

@@ -5,7 +5,7 @@ import { stamp } from "@/app/components";
 export const metadata = { title: "न्यूज़ फ्लैश" };
 export default async function Updates() {
   await refreshPublisherFeed();
-  const days = Object.groupBy(posts(), (s) => stamp(s.created));
+  const days = Object.groupBy(await posts(), (s) => stamp(s.created));
   return (
     <section className="listing">
       <h1>न्यूज़ फ्लैश</h1>

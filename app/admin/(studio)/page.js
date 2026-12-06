@@ -6,7 +6,7 @@ import { Plus, ArrowUpRight, FilePenLine } from "lucide-react";
 import { stamp } from "@/app/components";
 export default async function Desk({ searchParams }) {
   await requireEditor();
-  const all = posts(true),
+  const all = await posts(true),
     filter = (await searchParams).status;
   const items = all.filter(
     (s) => !["draft", "published"].includes(filter) || s.status === filter,

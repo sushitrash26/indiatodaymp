@@ -1,4 +1,4 @@
 export default {
   devIndicators: false,
-  serverExternalPackages: ["sanitize-html"],
+  transpilePackages: ["sanitize-html", "htmlparser2"],
 };

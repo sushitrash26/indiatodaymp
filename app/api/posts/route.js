@@ -24,7 +24,7 @@ export async function POST(req) {
     return new Response(null, { status: 400 });
   const old =
     input.slug && typeof input.slug === "string"
-      ? post(input.slug, true)
+      ? await post(input.slug, true)
       : null;
   if (input.slug && !old) return new Response(null, { status: 404 });
   const data = { ...old };
@@ -109,28 +109,22 @@ export async function POST(req) {
     );
   const slug = old?.slug || randomUUID(),
     now = Date.now(),
-    sql = db();
+    client = await db();
   const created =
     !old || (old.status === "draft" && input.status === "published")
       ? now
       : old.created;
-  sql.exec("BEGIN IMMEDIATE");
+  const tx = await client.transaction("write");
   try {
     if (old) {
-      const changed = sql
-        .prepare(
-          "UPDATE posts SET data=?,status=?,created=?,updated=?,version=version+1 WHERE slug=? AND version=?",
-        )
-        .run(
-          JSON.stringify(data),
+      const changed = await tx.execute({ sql: "UPDATE posts SET data=?,status=?,created=?,updated=?,version=version+1 WHERE slug=? AND version=?", args: [JSON.stringify(data),
           input.status,
           created,
           now,
           slug,
-          Number(input.version),
-        );
-      if (!changed.changes) {
-        sql.exec("ROLLBACK");
+          Number(input.version)] });
+      if (!changed.rowsAffected) {
+        await tx.rollback();
         return Response.json(
           {
             error:
@@ -140,19 +134,15 @@ export async function POST(req) {
         );
       }
     } else
-      sql
-        .prepare("INSERT INTO posts VALUES(?,?,?,?,?,1)")
-        .run(slug, JSON.stringify(data), input.status, created, now);
+      await tx.execute({ sql: "INSERT INTO posts VALUES(?,?,?,?,?,1)", args: [slug, JSON.stringify(data), input.status, created, now] });
     if (data.featured && input.status === "published")
-      sql
-        .prepare(
-          "UPDATE posts SET data=json_set(data,'$.featured',json('false')),version=version+1 WHERE slug<>? AND status='published' AND json_extract(data,'$.featured')=1",
-        )
-        .run(slug);
-    sql.exec("COMMIT");
+      await tx.execute({ sql: "UPDATE posts SET data=json_set(data,'$.featured',json('false')),version=version+1 WHERE slug<>? AND status='published' AND json_extract(data,'$.featured')=1", args: [slug] });
+    await tx.commit();
   } catch (error) {
-    sql.exec("ROLLBACK");
+    await tx.rollback();
     throw error;
+  } finally {
+    tx.close();
   }
   return Response.json({
     slug,

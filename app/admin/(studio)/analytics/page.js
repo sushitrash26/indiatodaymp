@@ -1,6 +1,6 @@
 import { requireEditor } from "@/lib/auth";
 import Link from "next/link";
-import { db, posts } from "@/lib/store";
+import { rows, first, posts } from "@/lib/store";
 import { Eye, MousePointer2, Share2, BookOpen } from "lucide-react";
 const ratio = (clicks, views) =>
   views ? ((100 * clicks) / views).toFixed(1) + "%" : "—";
@@ -8,25 +8,12 @@ export default async function Analytics({ searchParams }) {
   await requireEditor();
   const params = await searchParams,
     days = [1, 7, 30].includes(Number(params.days)) ? Number(params.days) : 7;
-  const start = Date.now() - days * 86400000,
-    sql = db();
-  const totals = sql
-    .prepare(
-      "SELECT count(*) FILTER(WHERE type='view') views,count(*) FILTER(WHERE type='click' AND slot IN ('whatsapp','copy-link')) shares,count(*) FILTER(WHERE type='read15') reads,count(*) FILTER(WHERE type='click') clicks FROM events WHERE at>=?",
-    )
-    .get(start);
-  const elements = sql
-    .prepare(
-      "SELECT page,slot,target,sum(type='click') clicks,sum(type='impression') impressions FROM events WHERE at>=? AND type IN ('click','impression') GROUP BY page,slot,target ORDER BY clicks DESC,impressions DESC",
-    )
-    .all(start);
+  const start = Date.now() - days * 86400000;
+  const totals = await first("SELECT count(*) FILTER(WHERE type='view') views,count(*) FILTER(WHERE type='click' AND slot IN ('whatsapp','copy-link')) shares,count(*) FILTER(WHERE type='read15') reads,count(*) FILTER(WHERE type='click') clicks FROM events WHERE at>=?", start);
+  const elements = await rows("SELECT page,slot,target,sum(type='click') clicks,sum(type='impression') impressions FROM events WHERE at>=? AND type IN ('click','impression') GROUP BY page,slot,target ORDER BY clicks DESC,impressions DESC", start);
   const buckets = days === 1 ? 24 : days,
     interval = (days * 86400000) / buckets;
-  const traffic = sql
-    .prepare(
-      "SELECT CAST((at-?)/? AS INTEGER) bucket,count(*) n FROM events WHERE type='view' AND at>=? GROUP BY bucket",
-    )
-    .all(start, interval, start);
+  const traffic = await rows("SELECT CAST((at-?)/? AS INTEGER) bucket,count(*) n FROM events WHERE type='view' AND at>=? GROUP BY bucket", start, interval, start);
   const counts = Array.from(
     { length: buckets },
     (_, i) => traffic.find((row) => row.bucket === i)?.n || 0,
@@ -40,17 +27,9 @@ export default async function Analytics({ searchParams }) {
       hour: "2-digit",
       minute: "2-digit",
     }).format(start + i * interval);
-  const channels = sql
-    .prepare(
-      "SELECT source,count(*) n FROM events WHERE type='view' AND at>=? GROUP BY source ORDER BY n DESC",
-    )
-    .all(start);
-  const articles = sql
-    .prepare(
-      "SELECT page,sum(type='view') n,sum(type='read15') reads FROM events WHERE page LIKE '/story/%' AND at>=? GROUP BY page HAVING n>0 ORDER BY n DESC",
-    )
-    .all(start);
-  const all = posts(true),
+  const channels = await rows("SELECT source,count(*) n FROM events WHERE type='view' AND at>=? GROUP BY source ORDER BY n DESC", start);
+  const articles = await rows("SELECT page,sum(type='view') n,sum(type='read15') reads FROM events WHERE page LIKE '/story/%' AND at>=? GROUP BY page HAVING n>0 ORDER BY n DESC", start);
+  const all = await posts(true),
     titles = new Map(all.map((s) => [s.slug, s.title]));
   return (
     <>

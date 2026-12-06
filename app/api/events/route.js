@@ -1,5 +1,5 @@
 import { sameOrigin, limitedBody } from "@/lib/http";
-import { db } from "@/lib/store";
+import { execute } from "@/lib/store";
 const slots = [
   "headline-strip",
   "most-read",
@@ -49,9 +49,7 @@ export async function POST(req) {
   ].includes(e.source)
     ? e.source
     : "direct";
-  db()
-    .prepare("INSERT OR IGNORE INTO events VALUES(?,?,?,?,?,?,?)")
-    .run(
+  await execute("INSERT OR IGNORE INTO events VALUES(?,?,?,?,?,?,?)",
       e.id,
       e.type,
       e.page,

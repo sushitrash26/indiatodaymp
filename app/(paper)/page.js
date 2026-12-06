@@ -10,14 +10,14 @@ import HeadlineStrip from "./headline-strip";
 
 export default async function Home() {
   await refreshPublisherFeed();
-  const popular = mostRead();
-  const items = posts();
+  const popular = await mostRead();
+  const items = await posts();
   if (!items.length) return <h1>अगले संस्करण की तैयारी जारी है</h1>;
   const featured = items.find(s => s.featured);
   const demoLead = featured?.slug === "delimitation-debate" && featured.version === 1;
   const lead = demoLead ? (items.find(s => s.feedManaged) || featured) : (featured || items[0]),
     latest = items[0];
-  const picks = picksPage(lead.slug);
+  const picks = await picksPage(lead.slug);
   const slides = [
     lead,
     ...items.filter((s) => s.slug !== lead.slug && s.cover),

@@ -7,7 +7,7 @@ export default async function Search({ searchParams }) {
   await refreshPublisherFeed();
   const input = (await searchParams).q;
   const q = (typeof input === "string" ? input : "").trim();
-  const items = posts().filter((s) =>
+  const items = (await posts()).filter((s) =>
     [s.title, s.summary, s.topic, s.place, desks[s.desk], s.slug]
       .join(" ")
       .toLowerCase()

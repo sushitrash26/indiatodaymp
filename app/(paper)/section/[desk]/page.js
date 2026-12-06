@@ -16,7 +16,7 @@ export default async function Section({ params }) {
   return (
     <section className="listing">
       <h1>{desks[desk]}</h1>
-      <StoryList items={posts().filter((s) => s.desk === desk || s.categories?.includes(desks[desk]))} />
+      <StoryList items={(await posts()).filter((s) => s.desk === desk || s.categories?.includes(desks[desk]))} />
     </section>
   );
 }

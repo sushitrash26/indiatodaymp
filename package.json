@@ -11,6 +11,7 @@
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/hind": "^5.3.0",
     "@fontsource/tiro-devanagari-hindi": "^5.3.0",
+    "@libsql/client": "^0.18.0",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-text-style": "^3.35.1",
@@ -23,5 +24,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sanitize-html": "^2.18.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

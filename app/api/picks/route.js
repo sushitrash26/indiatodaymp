@@ -1,6 +1,6 @@
 import { picksPage } from "@/lib/store";
 
-export function GET(request) {
+export async function GET(request) {
   const query = new URL(request.url).searchParams;
   const lead = query.get("lead");
   let after;
@@ -14,5 +14,5 @@ export function GET(request) {
       typeof after[2] !== "string") {
     return Response.json({ error: "Invalid page cursor" }, { status: 400 });
   }
-  return Response.json(picksPage(lead, after), { headers: { "Cache-Control": "no-store" } });
+  return Response.json(await picksPage(lead, after), { headers: { "Cache-Control": "no-store" } });
 }

@@ -8,7 +8,7 @@ import Share from "@/app/share";
 import { headers } from "next/headers";
 async function read(params) {
   await refreshPublisherFeed();
-  return post((await params).slug) ?? notFound();
+  return (await post((await params).slug)) ?? notFound();
 }
 async function articleUrl(slug) {
   const h = await headers();
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }) {
 }
 export default async function Story({ params }) {
   const s = await read(params),
-    others = posts()
+    others = (await posts())
       .filter((a) => a.slug !== s.slug)
       .sort((a, b) => Number(b.desk === s.desk) - Number(a.desk === s.desk));
   return (

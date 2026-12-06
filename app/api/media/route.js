@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { signedIn } from "@/lib/auth";
 import { limitedBody, sameOrigin } from "@/lib/http";
-import { db } from "@/lib/store";
+import { execute } from "@/lib/store";
 function detect(b) {
   if (b.subarray(0, 8).toString("hex") === "89504e470d0a1a0a")
     return "image/png";
@@ -41,6 +41,6 @@ export async function POST(req) {
       { status: 415 },
     );
   const id = randomUUID();
-  db().prepare("INSERT INTO media VALUES(?,?,?)").run(id, type, bytes);
+  await execute("INSERT INTO media VALUES(?,?,?)", id, type, bytes);
   return Response.json({ url: "/media/" + id, type });
 }
