@@ -1,0 +1,162 @@
+import { randomUUID } from "node:crypto";
+import sanitize from "sanitize-html";
+import { signedIn } from "@/lib/auth";
+import { db, post } from "@/lib/store";
+import { limitedBody, sameOrigin } from "@/lib/http";
+import { desks } from "@/app/news";
+const isAsset = (url) =>
+  typeof url === "string" &&
+  (/^\/media\/[a-f0-9-]{36}$/.test(url) ||
+    /^\/photos\/[a-z]+\.webp$/.test(url));
+export async function POST(req) {
+  if (!(await signedIn()) || !sameOrigin(req))
+    return new Response(null, { status: 403 });
+  let input;
+  try {
+    input = JSON.parse((await limitedBody(req, 1000000)).toString());
+  } catch {
+    return Response.json(
+      { error: "Invalid or oversized story." },
+      { status: 400 },
+    );
+  }
+  if (!input || typeof input !== "object")
+    return new Response(null, { status: 400 });
+  const old =
+    input.slug && typeof input.slug === "string"
+      ? post(input.slug, true)
+      : null;
+  if (input.slug && !old) return new Response(null, { status: 404 });
+  const data = { ...old };
+  delete data.feedManaged;
+  for (const [key, max] of Object.entries({
+    title: 240,
+    summary: 900,
+    topic: 80,
+    author: 100,
+    alt: 240,
+    credit: 240,
+  })) {
+    data[key] = String(input[key] ?? "")
+      .trim()
+      .slice(0, max);
+  }
+  if (
+    !data.title ||
+    !Object.hasOwn(desks, input.desk) ||
+    !["published", "draft"].includes(input.status)
+  )
+    return Response.json(
+      { error: "Add a headline and select a desk." },
+      { status: 422 },
+    );
+  data.frame = ["top", "contain"].includes(input.frame)
+    ? input.frame
+    : "center";
+  data.desk = input.desk;
+  data.cover = (isAsset(input.cover) || (old?.cover && input.cover === old.cover)) ? input.cover : "";
+  data.featured = !!input.featured;
+  if (data.cover !== old?.cover) delete data.file;
+  data.html = sanitize(String(input.html || ""), {
+    allowedTags: [
+      "p",
+      "br",
+      "h2",
+      "h3",
+      "ul",
+      "ol",
+      "li",
+      "blockquote",
+      "strong",
+      "em",
+      "u",
+      "s",
+      "a",
+      "span",
+      "img",
+      "video",
+      "hr",
+      "code",
+      "pre",
+    ],
+    allowedAttributes: {
+      a: ["href"],
+      span: ["style"],
+      img: ["src", "alt"],
+      video: ["src", "controls", "preload"],
+    },
+    allowedSchemes: ["https", "http", "mailto"],
+    allowProtocolRelative: false,
+    allowedStyles: {
+      span: {
+        color: [/^#[a-f\d]{3,8}$/i, /^rgb\([\d, ]+\)$/],
+        "font-family": [
+          /^(Hind|['"]?Tiro Devanagari Hindi['"]?|Georgia|Arial)$/i,
+        ],
+      },
+    },
+    exclusiveFilter: (frame) =>
+      ["img", "video"].includes(frame.tag) && !isAsset(frame.attribs.src),
+  });
+  if (
+    input.status === "published" &&
+    !sanitize(data.html, { allowedTags: [] }).trim() &&
+    !/<(img|video) /.test(data.html)
+  )
+    return Response.json(
+      { error: "Add text, a photograph or video before publishing." },
+      { status: 422 },
+    );
+  const slug = old?.slug || randomUUID(),
+    now = Date.now(),
+    sql = db();
+  const created =
+    !old || (old.status === "draft" && input.status === "published")
+      ? now
+      : old.created;
+  sql.exec("BEGIN IMMEDIATE");
+  try {
+    if (old) {
+      const changed = sql
+        .prepare(
+          "UPDATE posts SET data=?,status=?,created=?,updated=?,version=version+1 WHERE slug=? AND version=?",
+        )
+        .run(
+          JSON.stringify(data),
+          input.status,
+          created,
+          now,
+          slug,
+          Number(input.version),
+        );
+      if (!changed.changes) {
+        sql.exec("ROLLBACK");
+        return Response.json(
+          {
+            error:
+              "Another edit was saved. Reload this post before saving again.",
+          },
+          { status: 409 },
+        );
+      }
+    } else
+      sql
+        .prepare("INSERT INTO posts VALUES(?,?,?,?,?,1)")
+        .run(slug, JSON.stringify(data), input.status, created, now);
+    if (data.featured && input.status === "published")
+      sql
+        .prepare(
+          "UPDATE posts SET data=json_set(data,'$.featured',json('false')),version=version+1 WHERE slug<>? AND status='published' AND json_extract(data,'$.featured')=1",
+        )
+        .run(slug);
+    sql.exec("COMMIT");
+  } catch (error) {
+    sql.exec("ROLLBACK");
+    throw error;
+  }
+  return Response.json({
+    slug,
+    version: (old?.version ?? 0) + 1,
+    status: input.status,
+  });
+}
