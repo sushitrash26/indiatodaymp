@@ -1,8 +1,17 @@
 "use client";
-import { useState } from "react";
-import { Link2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Link2 } from "lucide-react";
 export default function Share({ slug, title, canonical }) {
   const [message, setMessage] = useState("");
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef(null);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+  function markCopied(text) {
+    setMessage(text);
+    setCopied(true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 2000);
+  }
   function url(source) {
     const u = new URL(canonical);
     u.searchParams.set("utm_source", source);
@@ -25,19 +34,49 @@ export default function Share({ slug, title, canonical }) {
         </svg> WhatsApp
       </a>
       <button
+        type="button"
+        data-slot="instagram"
+        data-target={slug}
+        aria-label="Instagram पर शेयर करें"
+        onClick={async () => {
+          const shareUrl = url("instagram");
+          if (navigator.share) {
+            try {
+              await navigator.share({ title, text: title, url: shareUrl });
+              return;
+            } catch (err) {
+              if (err?.name === "AbortError") return;
+            }
+          }
+          try {
+            await navigator.clipboard.writeText(`${title}\n${shareUrl}`);
+            setMessage("लिंक कॉपी हुआ — Instagram पर पेस्ट करें");
+          } catch {
+            setMessage(shareUrl);
+          }
+          window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+          <path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9Zm9.75 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/>
+        </svg> Instagram
+      </button>
+      <button
+        type="button"
+        className={copied ? "copied" : undefined}
         aria-label="लिंक कॉपी करें"
         data-slot="copy-link"
         data-target={slug}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url("shared-link"));
-            setMessage("लिंक कॉपी हुआ");
+            markCopied("लिंक कॉपी हुआ");
           } catch {
             setMessage(url("shared-link"));
           }
         }}
       >
-        <Link2 size={16} />
+        {copied ? <Check size={16} /> : <Link2 size={16} />}
       </button>
       <small role="status">{message}</small>
     </div>

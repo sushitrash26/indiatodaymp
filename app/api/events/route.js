@@ -11,6 +11,7 @@ const slots = [
   "related",
   "whatsapp",
   "facebook",
+  "instagram",
   "copy-link",
 ];
 export async function POST(req) {

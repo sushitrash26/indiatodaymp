@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 function channel(ref, campaign) {
   if (["whatsapp", "shared-link"].includes(campaign)) return campaign;
-  if (campaign === "facebook") return "social";
+  if (campaign === "facebook" || campaign === "instagram") return "social";
   if (!ref) return "direct";
   try {
     const host = new URL(ref).hostname;

@@ -9,7 +9,7 @@ export default async function Analytics({ searchParams }) {
   const params = await searchParams,
     days = [1, 7, 30].includes(Number(params.days)) ? Number(params.days) : 7;
   const start = Date.now() - days * 86400000;
-  const totals = await first("SELECT count(*) FILTER(WHERE type='view') views,count(*) FILTER(WHERE type='click' AND slot IN ('whatsapp','copy-link')) shares,count(*) FILTER(WHERE type='read15') reads,count(*) FILTER(WHERE type='click') clicks FROM events WHERE at>=?", start);
+  const totals = await first("SELECT count(*) FILTER(WHERE type='view') views,count(*) FILTER(WHERE type='click' AND slot IN ('whatsapp','facebook','instagram','copy-link')) shares,count(*) FILTER(WHERE type='read15') reads,count(*) FILTER(WHERE type='click') clicks FROM events WHERE at>=?", start);
   const elements = await rows("SELECT page,slot,target,sum(type='click') clicks,sum(type='impression') impressions FROM events WHERE at>=? AND type IN ('click','impression') GROUP BY page,slot,target ORDER BY clicks DESC,impressions DESC", start);
   const buckets = days === 1 ? 24 : days,
     interval = (days * 86400000) / buckets;

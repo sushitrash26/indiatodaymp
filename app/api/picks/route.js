@@ -14,5 +14,6 @@ export async function GET(request) {
       typeof after[2] !== "string") {
     return Response.json({ error: "Invalid page cursor" }, { status: 400 });
   }
-  return Response.json(await picksPage(lead, after), { headers: { "Cache-Control": "no-store" } });
+  const limit = [3, 6, 9].includes(Number(query.get("limit"))) ? Number(query.get("limit")) : 3;
+  return Response.json(await picksPage(lead, after, limit), { headers: { "Cache-Control": "no-store" } });
 }

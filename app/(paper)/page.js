@@ -1,43 +1,64 @@
-import { HomeSections, LayoutText } from "@/app/layout-view";
+import {
+  HomeSections,
+  LayoutBreaking,
+  LayoutText,
+  LayoutTimeline,
+  LayoutWidget,
+} from "@/app/layout-view";
+import { publishedLayout } from "@/lib/publication-layout";
 import { refreshPublisherFeed } from "@/lib/publisher-feed";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Radio, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Radio } from "lucide-react";
 import { desks } from "@/app/news";
-import { posts, mostRead, picksPage } from "@/lib/store";
-import { Cover, Rule, StoryLink, Timeline, stamp } from "@/app/components";
+import { posts, popularPage, picksPage } from "@/lib/store";
+import { Cover, Rule, StoryLink, StoryList, stamp } from "@/app/components";
 import PicksFeed from "./picks-feed";
+import PopularFeed from "./popular-feed";
 import StoryCarousel from "./story-carousel";
 import HeadlineStrip from "./headline-strip";
 
 export default async function Home() {
   await refreshPublisherFeed();
-  const popular = await mostRead();
-  const items = await posts();
+  const [{ layout }, popular, items] = await Promise.all([
+    publishedLayout(),
+    popularPage(null, 4),
+    posts(),
+  ]);
   if (!items.length) return <h1>अगले संस्करण की तैयारी जारी है</h1>;
-  const featured = items.find(s => s.featured);
+  const pinned = layout.pinnedLeadSlug
+    ? items.find((s) => s.slug === layout.pinnedLeadSlug)
+    : null;
+  const featured = items.find((s) => s.featured);
   const demoLead = featured?.slug === "delimitation-debate" && featured.version === 1;
-  const lead = demoLead ? (items.find(s => s.feedManaged) || featured) : (featured || items[0]),
-    latest = items[0];
-  const picks = await picksPage(lead.slug);
+  const lead = pinned || (demoLead ? items.find((s) => s.feedManaged) || featured : featured || items[0]);
+  const latest = items[0];
+  const picksLimit = layout.counts?.picks || 3;
+  const leadCount = layout.counts?.leadSlides || 6;
+  const picks = await picksPage(lead.slug, null, picksLimit);
   const slides = [
     lead,
     ...items.filter((s) => s.slug !== lead.slug && s.cover),
-  ].slice(0, 6);
+  ].slice(0, leadCount);
+  const showcaseBlocks = (layout.showcaseDesks || [])
+    .map((deskId) => ({
+      deskId,
+      items: items
+        .filter((s) => s.desk === deskId || s.categories?.includes(desks[deskId]))
+        .slice(0, 3),
+    }))
+    .filter((block) => block.items.length > 0);
   return (
     <>
-      <HeadlineStrip
-        headlines={items.map(({ slug, title }) => ({ slug, title }))}
-      />
-      <div className="flash">
-        <Link href="/updates">
-          <Zap size={16} fill="currentColor" /> ब्रेकिंग
-        </Link>
-        <StoryLink story={latest} slot="flash">
-          {latest.title}
-        </StoryLink>
-        <ArrowRight size={17} />
-      </div>
-      <HomeSections front={<div className="front">
+      <LayoutWidget name="ticker">
+        <HeadlineStrip
+          headlines={items.map(({ slug, title }) => ({ slug, title }))}
+        />
+      </LayoutWidget>
+      <LayoutWidget name="breaking">
+        <LayoutBreaking latest={latest} />
+      </LayoutWidget>
+      <HomeSections
+        front={<div className="front">
         <section className="lead-section">
           <Rule aside={<small className="latin">TOP STORY</small>}><LayoutText field="lead" /></Rule>
           <StoryCarousel count={slides.length}>
@@ -77,7 +98,7 @@ export default async function Home() {
         </section>
         <aside className="wire">
           <Rule aside={<Radio color="#c52924" size={20} />}><LayoutText field="updates" /></Rule>
-          <Timeline items={items.slice(0, 3)} />
+          <LayoutTimeline items={items.slice(0, 8)} />
           <Link className="more" href="/updates">
             सभी अपडेट <ArrowRight size={15} />
           </Link>
@@ -88,24 +109,34 @@ export default async function Home() {
           <Rule aside={<small className="latin">EDITOR’S PICKS</small>}>
             <LayoutText field="picks" />
           </Rule>
-          <PicksFeed key={JSON.stringify(picks)} initial={picks} lead={lead.slug} />
+          <PicksFeed key={JSON.stringify(picks)} initial={picks} lead={lead.slug} limit={picksLimit} />
         </section>
       )}
-      popular={popular.length > 0 && (
+      popular={popular.items.length > 0 && (
         <section className="popular">
-          <Rule aside={<small className="latin">LAST 24 HOURS</small>}>
+          <Rule aside={<small className="latin">MOST POPULAR</small>}>
             <LayoutText field="popular" />
           </Rule>
-          <ol>
-            {popular.map((s) => (
-              <li key={s.slug}>
-                <StoryLink story={s} slot="most-read">
-                  {s.title}
-                </StoryLink>
-              </li>
-            ))}
-          </ol>
+          <PopularFeed key={JSON.stringify(popular)} initial={popular} limit={4} />
         </section>
+      )}
+      showcase={showcaseBlocks.length > 0 && (
+        <div className="desk-showcases">
+          {showcaseBlocks.map(({ deskId, items: deskItems }) => (
+            <section className="desk-showcase" key={deskId}>
+              <Rule
+                aside={
+                  <Link className="more" href={"/section/" + deskId}>
+                    सभी {desks[deskId]} <ArrowRight size={15} />
+                  </Link>
+                }
+              >
+                {desks[deskId]}
+              </Rule>
+              <StoryList items={deskItems} slot="listing" />
+            </section>
+          ))}
+        </div>
       )} />
     </>
   );

@@ -1,11 +1,13 @@
 import { refreshPublisherFeed } from "@/lib/publisher-feed";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { post, posts } from "@/lib/store";
+import { post, relatedPage } from "@/lib/store";
 import { desks } from "@/app/news";
-import { Rule, StoryList, stamp, hour } from "@/app/components";
+import { Rule, stamp, hour } from "@/app/components";
 import Share from "@/app/share";
 import { headers } from "next/headers";
+import { buildTextStyle } from "@/lib/story-fonts";
+import RelatedFeed from "./related-feed";
 async function read(params) {
   await refreshPublisherFeed();
   return (await post((await params).slug)) ?? notFound();
@@ -49,10 +51,8 @@ export async function generateMetadata({ params }) {
   };
 }
 export default async function Story({ params }) {
-  const s = await read(params),
-    others = (await posts())
-      .filter((a) => a.slug !== s.slug)
-      .sort((a, b) => Number(b.desk === s.desk) - Number(a.desk === s.desk));
+  const s = await read(params);
+  const related = await relatedPage(s.slug, s.desk, null, 4);
   return (
     <article className="reading">
       <div className="crumb">
@@ -60,8 +60,26 @@ export default async function Story({ params }) {
         <Link href={"/section/" + s.desk}>{desks[s.desk]}</Link>
       </div>
       <span className="category">{s.topic || desks[s.desk]}</span>
-      <h1>{s.title}</h1>
-      <p className="dek">{s.summary}</p>
+      <h1
+        style={buildTextStyle({
+          font: s.titleFont,
+          color: s.titleColor,
+          italic: s.titleItalic,
+        })}
+      >
+        {s.title}
+      </h1>
+      <p
+        className="dek"
+        style={buildTextStyle({
+          font: s.summaryFont,
+          color: s.summaryColor,
+          bold: s.summaryBold,
+          italic: s.summaryItalic,
+        })}
+      >
+        {s.summary}
+      </p>
       <div className="byline">
         <span>
           <strong>{s.author || "इंडिया टुडे एमपी डेस्क"}</strong>
@@ -96,10 +114,10 @@ export default async function Story({ params }) {
           मूल रिपोर्ट · {s.source} ↗
         </a>
       )}
-      {others.length > 0 && (
+      {related.items.length > 0 && (
         <section className="related">
           <Rule>आगे पढ़ें</Rule>
-          <StoryList items={others.slice(0, 2)} slot="related" />
+          <RelatedFeed key={s.slug} initial={related} exclude={s.slug} desk={s.desk} limit={4} />
         </section>
       )}
     </article>

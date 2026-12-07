@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, Clock3 } from "lucide-react";
 import { desks } from "./news";
-export function Brand({ name = "इंडिया टुडे एमपी", tagline = "मध्य प्रदेश की धड़कन • निष्पक्ष और तेज़" }) {
+export function Brand({
+  name = "इंडिया टुडे एमपी",
+  tagline = "मध्य प्रदेश की धड़कन • निष्पक्ष और तेज़",
+  logo = "/india-today-mp.png",
+}) {
   return (
     <Link className="brand" href="/" aria-label="इंडिया टुडे एमपी मुखपृष्ठ">
-      <img src="/india-today-mp.png" alt="" width="800" height="533" />
+      <img src={logo || "/india-today-mp.png"} alt="" width="800" height="533" />
       <span className="brand-type"><strong>{name}</strong><small>{tagline}</small></span>
     </Link>
   );
@@ -46,9 +50,13 @@ export function Cover({ story, ...props }) {
 export function StoryList({ items, slot = "listing" }) {
   return (
     <div className="story-list">
-      {items.map((s) => (
-        <StoryLink key={s.slug} story={s} slot={slot}>
-          {s.cover && <Cover story={s} />}
+      {items.map((s, index) => (
+        <StoryLink key={s.slug} story={s} slot={slot} style={{ "--i": index % 4 }}>
+          {s.cover && (
+            <span className="list-photo">
+              <Cover story={s} loading="lazy" />
+            </span>
+          )}
           <div>
             <small className="category">
               {desks[s.desk]} ／ {s.topic}

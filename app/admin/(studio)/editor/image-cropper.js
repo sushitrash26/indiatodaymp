@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Crop, RotateCcw, X } from "lucide-react";
+import { renderCroppedImage } from "./compress-image";
 
 const ASPECTS = [
   { id: "free", label: "Free", ratio: null },
@@ -175,24 +176,11 @@ export default function ImageCropper({ source, kind, onCancel, onOriginal, onApp
       const sw = Math.max(1, Math.round(crop.w * natural.w));
       const sh = Math.max(1, Math.round(crop.h * natural.h));
 
-      const canvas = document.createElement("canvas");
-      canvas.width = sw;
-      canvas.height = sh;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(imgRef.current, sx, sy, sw, sh, 0, 0, sw, sh);
-
-      const mime =
-        source.file?.type === "image/png"
-          ? "image/png"
-          : source.file?.type === "image/jpeg"
-            ? "image/jpeg"
-            : "image/webp";
-      const ext = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
-
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
-      if (!blob) throw new Error("Could not export cropped image.");
-      const baseName = (source.name || source.file?.name || "image").replace(/\.[^.]+$/, "");
-      const croppedFile = new File([blob], `${baseName}-cropped.${ext}`, { type: blob.type || mime });
+      const croppedFile = await renderCroppedImage(
+        imgRef.current,
+        { sx, sy, sw, sh },
+        { name: source.name || source.file?.name || "image" },
+      );
       await onApply(croppedFile);
     } catch (err) {
       setError(err?.message || "Crop failed.");
@@ -289,7 +277,7 @@ export default function ImageCropper({ source, kind, onCancel, onOriginal, onApp
               disabled={working}
               onClick={() => onOriginal(source.file)}
             >
-              Use original
+              Use full image (compressed)
             </button>
           )}
           <button

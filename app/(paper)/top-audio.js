@@ -160,6 +160,11 @@ export default function TopAudioBriefing({ stories = [] }) {
       >
         {status === "playing" ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
         <span>आज की 5 खबरें</span>
+        {status === "playing" && (
+          <span className="eq-bars" aria-hidden="true">
+            <i /><i /><i />
+          </span>
+        )}
       </button>
 
       <div className="briefing-track">

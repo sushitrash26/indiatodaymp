@@ -9,6 +9,8 @@ import { desks } from "@/app/news";
 import {
   Bold,
   Italic,
+  Underline,
+  Strikethrough,
   List,
   ListOrdered,
   Quote,
@@ -34,6 +36,9 @@ import Link from "next/link";
 import ImageCropper from "./image-cropper";
 import ResizableImageView from "./resizable-image";
 import DeleteStoryButton from "../delete-button";
+import { compressImageFile, formatBytes } from "./compress-image";
+import { BodyBubbleBar, FieldBubbleBar } from "./selection-toolbar";
+import { STORY_FONTS, buildTextStyle, cleanFont } from "@/lib/story-fonts";
 
 const StoryImage = Image.extend({
   draggable: true,
@@ -293,9 +298,15 @@ export default function Editor({ initial }) {
     return work(async () => {
       if (file.size > 32 * 1024 * 1024)
         throw Error("Choose a file smaller than 32 MB.");
+      const payload =
+        kind === "video"
+          ? file
+          : options.alreadyCompressed
+            ? file
+            : await compressImageFile(file);
       const response = await fetch("/api/media", {
         method: "POST",
-        body: file,
+        body: payload,
       });
       if (response.status === 403)
         throw Error("Sign in again to upload media.");
@@ -317,7 +328,7 @@ export default function Editor({ initial }) {
                 type: "image",
                 attrs: {
                   src: result.url,
-                  alt: file.name.replace(/\.[^.]+$/, ""),
+                  alt: payload.name.replace(/\.[^.]+$/, ""),
                   align: "center",
                 },
               };
@@ -331,7 +342,11 @@ export default function Editor({ initial }) {
           .insertContentAt(pos, [mediaNode, { type: "paragraph" }])
           .run();
       }
-      setNotice("Media added. Save your changes.");
+      setNotice(
+        kind === "video"
+          ? "Video added. Save your changes."
+          : `Image compressed (${formatBytes(payload.size)}) and added. Save your changes.`,
+      );
     });
   }
   const isImageSelected = Boolean(editor?.isActive("image"));
@@ -355,16 +370,18 @@ export default function Editor({ initial }) {
     );
   }
   const tools = [
-    ["Bold", Bold, () => editor.chain().focus().toggleBold().run(), false],
-    ["Italic", Italic, () => editor.chain().focus().toggleItalic().run(), false],
-    ["Bullets", List, () => editor.chain().focus().toggleBulletList().run(), false],
+    ["Bold", Bold, () => editor.chain().focus().toggleBold().run(), Boolean(editor?.isActive("bold"))],
+    ["Italic", Italic, () => editor.chain().focus().toggleItalic().run(), Boolean(editor?.isActive("italic"))],
+    ["Underline", Underline, () => editor.chain().focus().toggleUnderline().run(), Boolean(editor?.isActive("underline"))],
+    ["Strikethrough", Strikethrough, () => editor.chain().focus().toggleStrike().run(), Boolean(editor?.isActive("strike"))],
+    ["Bullets", List, () => editor.chain().focus().toggleBulletList().run(), Boolean(editor?.isActive("bulletList"))],
     [
       "Numbered list",
       ListOrdered,
       () => editor.chain().focus().toggleOrderedList().run(),
-      false,
+      Boolean(editor?.isActive("orderedList")),
     ],
-    ["Quote", Quote, () => editor.chain().focus().toggleBlockquote().run(), false],
+    ["Quote", Quote, () => editor.chain().focus().toggleBlockquote().run(), Boolean(editor?.isActive("blockquote"))],
     ["Align left", AlignLeft, () => setAlignment("left"), isAligned("left")],
     ["Align center", AlignCenter, () => setAlignment("center"), isAligned("center")],
     ["Align right", AlignRight, () => setAlignment("right"), isAligned("right")],
@@ -445,25 +462,85 @@ export default function Editor({ initial }) {
         {viewMode !== "preview" && (
           <div className="edit-grid">
             <section className="editor-sheet">
-              <label>
-                Headline
-                <textarea
-                  ref={titleRef}
-                  rows="2"
-                  value={post.title}
-                  onChange={(e) => update("title", e.target.value)}
-                  maxLength={240}
+              <div className="field-wrap headline-field">
+                <label>
+                  Headline
+                  <textarea
+                    ref={titleRef}
+                    rows="2"
+                    value={post.title}
+                    style={buildTextStyle({
+                      font: post.titleFont,
+                      color: post.titleColor,
+                      italic: post.titleItalic,
+                    })}
+                    onChange={(e) => update("title", e.target.value)}
+                    maxLength={240}
+                  />
+                </label>
+                <FieldBubbleBar
+                  targetRef={titleRef}
+                  fieldLabel="Headline"
+                  font={post.titleFont}
+                  color={post.titleColor}
+                  italic={post.titleItalic}
+                  onChange={(prop, val) =>
+                    update(
+                      prop === "font" ? "titleFont" : prop === "color" ? "titleColor" : "titleItalic",
+                      val,
+                    )
+                  }
+                  onReset={() => {
+                    update("titleFont", "");
+                    update("titleColor", "");
+                    update("titleItalic", false);
+                  }}
                 />
-              </label>
-              <label>
-                Summary
-                <textarea
-                  ref={summaryRef}
-                  rows="3"
-                  value={post.summary}
-                  onChange={(e) => update("summary", e.target.value)}
+              </div>
+              <div className="field-wrap">
+                <label>
+                  Summary
+                  <textarea
+                    ref={summaryRef}
+                    rows="3"
+                    value={post.summary}
+                    style={buildTextStyle({
+                      font: post.summaryFont,
+                      color: post.summaryColor,
+                      bold: post.summaryBold,
+                      italic: post.summaryItalic,
+                    })}
+                    onChange={(e) => update("summary", e.target.value)}
+                  />
+                </label>
+                <FieldBubbleBar
+                  targetRef={summaryRef}
+                  fieldLabel="Summary"
+                  font={post.summaryFont}
+                  color={post.summaryColor}
+                  bold={post.summaryBold}
+                  italic={post.summaryItalic}
+                  allowBold
+                  onChange={(prop, val) =>
+                    update(
+                      prop === "font"
+                        ? "summaryFont"
+                        : prop === "color"
+                          ? "summaryColor"
+                          : prop === "bold"
+                            ? "summaryBold"
+                            : "summaryItalic",
+                      val,
+                    )
+                  }
+                  onReset={() => {
+                    update("summaryFont", "");
+                    update("summaryColor", "");
+                    update("summaryBold", false);
+                    update("summaryItalic", false);
+                  }}
                 />
-              </label>
+              </div>
           <div className="body-label">
             <strong>Story body</strong>
             <button onClick={() => setPreview(!preview)}>
@@ -498,19 +575,22 @@ export default function Editor({ initial }) {
                 </select>
                 <select
                   aria-label="Font family"
-                  defaultValue=""
-                  onChange={(e) =>
-                    editor.chain().focus().setFontFamily(e.target.value).run()
-                  }
+                  value={cleanFont(editor?.getAttributes("textStyle")?.fontFamily)}
+                  onChange={(e) => {
+                    const font = e.target.value;
+                    if (font === "unset") editor.chain().focus().unsetFontFamily().run();
+                    else editor.chain().focus().setFontFamily(font).run();
+                  }}
                 >
                   <option disabled value="">
                     Font
                   </option>
-                  {["Hind", "Tiro Devanagari Hindi", "Georgia", "Arial"].map(
-                    (f) => (
-                      <option key={f}>{f}</option>
-                    ),
-                  )}
+                  <option value="unset">Default (Hind)</option>
+                  {STORY_FONTS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
                 <input
                   aria-label="Text color"
@@ -633,6 +713,7 @@ export default function Editor({ initial }) {
                 onDragLeave={() => setBodyDragOver(false)}
                 onDrop={() => setBodyDragOver(false)}
               >
+                <BodyBubbleBar editor={editor} setAlignment={setAlignment} isAligned={isAligned} />
                 <EditorContent className="prose edit-body" editor={editor} />
               </div>
             </>
@@ -858,6 +939,7 @@ export default function Editor({ initial }) {
             await upload(croppedFile, task.kind, {
               insertPos: task.insertPos,
               replaceSelected: task.replaceSelected,
+              alreadyCompressed: true,
             });
             setCropTask(null);
           }}

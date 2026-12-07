@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { desks } from "@/app/news";
 import { Cover, Rule, stamp, hour } from "@/app/components";
 import Share from "@/app/share";
+import { buildTextStyle } from "@/lib/story-fonts";
 
 const emptyStory = {
   slug: "preview-story",
@@ -157,10 +158,27 @@ export default function StoryPreview() {
       <span className="category" data-story-field="desk">
         {story.topic || deskLabel}
       </span>
-      <h1 data-story-field="title" className={!story.title?.trim() ? "preview-placeholder" : undefined}>
+      <h1
+        data-story-field="title"
+        className={!story.title?.trim() ? "preview-placeholder" : undefined}
+        style={buildTextStyle({
+          font: story.titleFont,
+          color: story.titleColor,
+          italic: story.titleItalic,
+        })}
+      >
         {titleText}
       </h1>
-      <p className={"dek" + (!story.summary?.trim() ? " preview-placeholder" : "")} data-story-field="summary">
+      <p
+        className={"dek" + (!story.summary?.trim() ? " preview-placeholder" : "")}
+        data-story-field="summary"
+        style={buildTextStyle({
+          font: story.summaryFont,
+          color: story.summaryColor,
+          bold: story.summaryBold,
+          italic: story.summaryItalic,
+        })}
+      >
         {summaryText}
       </p>
       <div className="byline">

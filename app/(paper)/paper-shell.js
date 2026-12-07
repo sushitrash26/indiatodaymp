@@ -3,30 +3,44 @@ import {
   Search,
   Radio,
   MapPin,
-  ArrowUpRight,
   CalendarDays,
 } from "lucide-react";
-import { Brand, stamp } from "@/app/components";
-import { LayoutView, LayoutText, PublicationMenu } from "@/app/layout-view";
+import { stamp } from "@/app/components";
+import {
+  LayoutView,
+  LayoutPublication,
+  LayoutBrand,
+  LayoutLocation,
+  LayoutWidget,
+  LayoutFooter,
+  PublicationMenu,
+} from "@/app/layout-view";
 import { publishedLayout } from "@/lib/publication-layout";
 import { posts } from "@/lib/store";
 import AdPlaceholder from "@/app/ad-placeholder";
 import { cookies } from "next/headers";
 import ThemeSwitch from "./theme-switch";
 import Tracker from "@/app/tracker";
-import BookTurn from "./book-turn";
+import PageMotion from "./page-motion";
 import TopAudioBriefing from "./top-audio";
 import { Suspense } from "react";
 
 export default async function PaperShell({ children, preview = false }) {
   const { layout } = await publishedLayout();
-  const dark = (await cookies()).get("paper_theme")?.value === "dark";
-  const allPosts = preview ? [] : await posts();
+  const cookieTheme = (await cookies()).get("paper_theme")?.value;
+  const hasCookie = cookieTheme === "dark" || cookieTheme === "light";
+  const dark = hasCookie
+    ? cookieTheme === "dark"
+    : layout.brand?.defaultTheme === "dark";
+  const allPosts = await posts();
+  const pinned = layout.pinnedLeadSlug
+    ? allPosts.find((s) => s.slug === layout.pinnedLeadSlug)
+    : null;
   const featured = allPosts.find((s) => s.featured);
   const demoLead = featured?.slug === "delimitation-debate" && featured.version === 1;
-  const lead = demoLead
+  const lead = pinned || (demoLead
     ? allPosts.find((s) => s.feedManaged) || featured
-    : featured || allPosts[0];
+    : featured || allPosts[0]);
   const ordered = lead
     ? [lead, ...allPosts.filter((s) => s.slug !== lead.slug)]
     : allPosts;
@@ -38,7 +52,7 @@ export default async function PaperShell({ children, preview = false }) {
   }));
   return (
     <LayoutView layout={layout} preview={preview}>
-    <div className={preview ? "publication layout-preview" : "publication"}>
+    <LayoutPublication preview={preview} hasCookie={hasCookie} initialDark={dark}>
       <a className="skip" href="#content">
         खबरों पर जाएँ
       </a>
@@ -48,47 +62,44 @@ export default async function PaperShell({ children, preview = false }) {
             <CalendarDays size={13} /> {stamp(Date.now())}
           </span>
           <span>
-            <MapPin size={13} /> ग्वालियर • मध्य प्रदेश
+            <MapPin size={13} /> <LayoutLocation />
           </span>
-          <ThemeSwitch dark={dark} />
+          <LayoutWidget name="themeSwitch">
+            <ThemeSwitch dark={dark} />
+          </LayoutWidget>
         </div>
       </div>
       <header className="wrap mast">
-        <Brand name={<LayoutText field="name" />} tagline={<LayoutText field="tagline" />} />
+        <LayoutBrand />
         <PublicationMenu />
         <div className="mast-actions">
-          <Link className="radio" href="/updates">
-            <Radio size={16} /> न्यूज़ फ्लैश
-          </Link>
+          <LayoutWidget name="radioLink">
+            <Link className="radio" href="/updates">
+              <Radio size={16} /> न्यूज़ फ्लैश
+            </Link>
+          </LayoutWidget>
           <Link className="icon-link" aria-label="खोजें" href="/search">
             <Search size={21} />
           </Link>
         </div>
       </header>
-      {!preview && <TopAudioBriefing stories={topFive} />}
+      <LayoutWidget name="audio">
+        <TopAudioBriefing stories={topFive} />
+      </LayoutWidget>
       <div className="wrap paper-body">
         <AdPlaceholder placement="header" />
         <div className="ad-rail rail-left"><AdPlaceholder placement="rail" /></div>
         <div className="ad-rail rail-right"><AdPlaceholder placement="rail" /></div>
         <Suspense fallback={<main id="content">{children}</main>}>
-          <BookTurn disabled={preview}>{children}</BookTurn>
+          <PageMotion disabled={preview}>{children}</PageMotion>
         </Suspense>
         <AdPlaceholder placement="footer" />
       </div>
-      <footer>
-        <div className="wrap">
-          <Brand name={<LayoutText field="name" />} tagline={<LayoutText field="tagline" />} />
-          <span>ग्वालियर व मध्य प्रदेश का विश्वसनीय हिंदी न्यूज़ पोर्टल</span>
-          <a href="https://indiatodaymp.com/feed/">RSS फ़ीड</a>
-          <Link href="/admin">
-            न्यूज़रूम <ArrowUpRight size={15} />
-          </Link>
-        </div>
-      </footer>
+      <LayoutFooter />
       {!preview && <Suspense>
         <Tracker />
       </Suspense>}
-    </div>
+    </LayoutPublication>
     </LayoutView>
   );
 }

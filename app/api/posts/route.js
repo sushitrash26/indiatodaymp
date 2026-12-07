@@ -5,6 +5,7 @@ import { signedIn } from "@/lib/auth";
 import { db, post } from "@/lib/store";
 import { limitedBody, sameOrigin } from "@/lib/http";
 import { desks } from "@/app/news";
+import { cleanFont, cleanHexColor } from "@/lib/story-fonts";
 const isAsset = (url) =>
   typeof url === "string" &&
   (/^\/media\/[a-f0-9-]{36}$/.test(url) ||
@@ -57,6 +58,13 @@ export async function POST(req) {
   data.desk = input.desk;
   data.cover = (isAsset(input.cover) || (old?.cover && input.cover === old.cover)) ? input.cover : "";
   data.featured = !!input.featured;
+  data.titleFont = cleanFont(input.titleFont);
+  data.titleColor = cleanHexColor(input.titleColor);
+  data.titleItalic = !!input.titleItalic;
+  data.summaryFont = cleanFont(input.summaryFont);
+  data.summaryColor = cleanHexColor(input.summaryColor);
+  data.summaryBold = !!input.summaryBold;
+  data.summaryItalic = !!input.summaryItalic;
   if (data.cover !== old?.cover) delete data.file;
   data.html = sanitize(String(input.html || ""), {
     allowedTags: [
@@ -96,7 +104,7 @@ export async function POST(req) {
       span: {
         color: [/^#[a-f\d]{3,8}$/i, /^rgb\([\d, ]+\)$/],
         "font-family": [
-          /^(Hind|['"]?Tiro Devanagari Hindi['"]?|Georgia|Arial)$/i,
+          /^(Hind|['"]?Noto Sans Devanagari['"]?|['"]?Noto Serif Devanagari['"]?|['"]?Tiro Devanagari Hindi['"]?|Mukta|Karma|['"]?Rozha One['"]?|Kalam|Georgia|Arial)$/i,
         ],
       },
       img: { width: [/^\d{1,3}%$/, /^\d{2,4}px$/] },

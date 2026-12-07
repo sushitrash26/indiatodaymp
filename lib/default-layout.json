@@ -7,6 +7,35 @@
     "picks": "चुनिंदा खबरें",
     "popular": "सबसे ज़्यादा पढ़ी गईं"
   },
+  "brand": {
+    "logo": "/india-today-mp.png",
+    "accent": "#d31017",
+    "defaultTheme": "light",
+    "displayFont": "Noto Serif Devanagari",
+    "bodyFont": "Hind"
+  },
+  "topBar": {
+    "location": "ग्वालियर • मध्य प्रदेश"
+  },
+  "widgets": {
+    "ticker": true,
+    "audio": true,
+    "breaking": true,
+    "themeSwitch": true,
+    "radioLink": true
+  },
+  "breaking": {
+    "label": "ब्रेकिंग",
+    "text": "",
+    "href": ""
+  },
+  "counts": {
+    "leadSlides": 6,
+    "updates": 3,
+    "picks": 3
+  },
+  "pinnedLeadSlug": "",
+  "showcaseDesks": [],
   "menu": [
     { "href": "/", "label": "मुखपृष्ठ" },
     { "href": "/section/gwalior", "label": "ग्वालियर" },
@@ -30,5 +59,16 @@
     { "id": "front", "visible": true },
     { "id": "picks", "visible": true },
     { "id": "popular", "visible": true }
-  ]
+  ],
+  "footer": {
+    "tagline": "ग्वालियर व मध्य प्रदेश का विश्वसनीय हिंदी न्यूज़ पोर्टल",
+    "copyright": "",
+    "showRss": true,
+    "social": {
+      "whatsapp": "",
+      "youtube": "",
+      "instagram": "",
+      "facebook": ""
+    }
+  }
 }
