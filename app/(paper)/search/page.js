@@ -1,10 +1,10 @@
-import { refreshPublisherFeed } from "@/lib/publisher-feed";
+import { schedulePublisherFeedRefresh } from "@/lib/publisher-feed";
 import { desks } from "@/app/news";
 import { posts } from "@/lib/store";
 import { StoryList } from "@/app/components";
 export const metadata = { title: "खबरें खोजें" };
 export default async function Search({ searchParams }) {
-  await refreshPublisherFeed();
+  schedulePublisherFeedRefresh();
   const input = (await searchParams).q;
   const q = (typeof input === "string" ? input : "").trim();
   const items = (await posts()).filter((s) =>

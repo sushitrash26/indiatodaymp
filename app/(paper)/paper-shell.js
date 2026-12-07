@@ -16,7 +16,7 @@ import {
   PublicationMenu,
 } from "@/app/layout-view";
 import { publishedLayout } from "@/lib/publication-layout";
-import { posts } from "@/lib/store";
+import { topBriefingStories } from "@/lib/store";
 import AdPlaceholder from "@/app/ad-placeholder";
 import { cookies } from "next/headers";
 import ThemeSwitch from "./theme-switch";
@@ -26,30 +26,16 @@ import TopAudioBriefing from "./top-audio";
 import { Suspense } from "react";
 
 export default async function PaperShell({ children, preview = false }) {
-  const { layout } = await publishedLayout();
-  const cookieTheme = (await cookies()).get("paper_theme")?.value;
+  const [{ layout }, cookieJar, topFive] = await Promise.all([
+    publishedLayout(),
+    cookies(),
+    topBriefingStories(5),
+  ]);
+  const cookieTheme = cookieJar.get("paper_theme")?.value;
   const hasCookie = cookieTheme === "dark" || cookieTheme === "light";
   const dark = hasCookie
     ? cookieTheme === "dark"
     : layout.brand?.defaultTheme === "dark";
-  const allPosts = await posts();
-  const pinned = layout.pinnedLeadSlug
-    ? allPosts.find((s) => s.slug === layout.pinnedLeadSlug)
-    : null;
-  const featured = allPosts.find((s) => s.featured);
-  const demoLead = featured?.slug === "delimitation-debate" && featured.version === 1;
-  const lead = pinned || (demoLead
-    ? allPosts.find((s) => s.feedManaged) || featured
-    : featured || allPosts[0]);
-  const ordered = lead
-    ? [lead, ...allPosts.filter((s) => s.slug !== lead.slug)]
-    : allPosts;
-  const topFive = ordered.slice(0, 5).map(({ slug, title, summary, desk }) => ({
-    slug,
-    title,
-    summary: summary || "",
-    desk,
-  }));
   return (
     <LayoutView layout={layout} preview={preview}>
     <LayoutPublication preview={preview} hasCookie={hasCookie} initialDark={dark}>

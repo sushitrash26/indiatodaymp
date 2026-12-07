@@ -1,4 +1,4 @@
-import { refreshPublisherFeed } from "@/lib/publisher-feed";
+import { schedulePublisherFeedRefresh } from "@/lib/publisher-feed";
 import { notFound } from "next/navigation";
 import { desks } from "@/app/news";
 import { posts } from "@/lib/store";
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }) {
   return { title: desks[(await params).desk] };
 }
 export default async function Section({ params }) {
-  await refreshPublisherFeed();
+  schedulePublisherFeedRefresh();
   const { desk } = await params;
   if (!Object.hasOwn(desks, desk)) notFound();
   return (

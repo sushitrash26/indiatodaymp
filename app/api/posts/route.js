@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import sanitize from "sanitize-html";
 import { signedIn } from "@/lib/auth";
 import { db, post } from "@/lib/store";
@@ -162,6 +162,7 @@ export async function POST(req) {
   } finally {
     tx.close();
   }
+  revalidateTag("posts", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/admin");
   revalidatePath("/updates");
@@ -205,6 +206,7 @@ export async function DELETE(req) {
     tx.close();
   }
 
+  revalidateTag("posts", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/admin");
   revalidatePath("/updates");

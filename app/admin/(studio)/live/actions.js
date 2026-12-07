@@ -4,7 +4,7 @@ import { requireEditor } from "@/lib/auth";
 import { execute, first } from "@/lib/store";
 import { normalizeLayout, validLayout } from "@/lib/layout-options";
 import { syncLiveLayout } from "@/lib/live-sync";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export async function publishLayout(rawLayout, version) {
   await requireEditor();
@@ -23,6 +23,7 @@ export async function publishLayout(rawLayout, version) {
     await execute("INSERT OR REPLACE INTO publication_layout VALUES(2,?,?)", currentRow.data, currentRow.version || 0);
   }
 
+  revalidateTag("layout", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/layout-preview");
   const nextVersion = version + 1;

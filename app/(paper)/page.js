@@ -6,7 +6,7 @@ import {
   LayoutWidget,
 } from "@/app/layout-view";
 import { publishedLayout } from "@/lib/publication-layout";
-import { refreshPublisherFeed } from "@/lib/publisher-feed";
+import { schedulePublisherFeedRefresh } from "@/lib/publisher-feed";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Radio } from "lucide-react";
 import { desks } from "@/app/news";
@@ -18,7 +18,7 @@ import StoryCarousel from "./story-carousel";
 import HeadlineStrip from "./headline-strip";
 
 export default async function Home() {
-  await refreshPublisherFeed();
+  schedulePublisherFeedRefresh();
   const [{ layout }, popular, items] = await Promise.all([
     publishedLayout(),
     popularPage(null, 4),

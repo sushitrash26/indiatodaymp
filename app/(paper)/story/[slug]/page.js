@@ -1,7 +1,7 @@
-import { refreshPublisherFeed } from "@/lib/publisher-feed";
+import { refreshPublisherFeed, schedulePublisherFeedRefresh } from "@/lib/publisher-feed";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { post, relatedPage } from "@/lib/store";
+import { fetchPost, post, relatedPage } from "@/lib/store";
 import { desks } from "@/app/news";
 import { Rule, stamp, hour } from "@/app/components";
 import Share from "@/app/share";
@@ -9,8 +9,15 @@ import { headers } from "next/headers";
 import { buildTextStyle } from "@/lib/story-fonts";
 import RelatedFeed from "./related-feed";
 async function read(params) {
-  await refreshPublisherFeed();
-  return (await post((await params).slug)) ?? notFound();
+  const { slug } = await params;
+  let story = await post(slug);
+  if (!story && slug.startsWith("itmp-")) {
+    await refreshPublisherFeed();
+    story = await fetchPost(slug);
+  } else {
+    schedulePublisherFeedRefresh();
+  }
+  return story ?? notFound();
 }
 async function articleUrl(slug) {
   const h = await headers();
