@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import sanitize from "sanitize-html";
 import { signedIn } from "@/lib/auth";
 import { db, post } from "@/lib/store";
@@ -153,9 +154,52 @@ export async function POST(req) {
   } finally {
     tx.close();
   }
+  revalidatePath("/", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/updates");
+  revalidatePath("/search");
   return Response.json({
     slug,
     version: (old?.version ?? 0) + 1,
     status: input.status,
   });
+}
+
+export async function DELETE(req) {
+  if (!(await signedIn()) || !sameOrigin(req))
+    return new Response(null, { status: 403 });
+  let input;
+  try {
+    input = JSON.parse((await limitedBody(req, 4096)).toString());
+  } catch {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
+  }
+  const slug = typeof input?.slug === "string" ? input.slug.trim() : "";
+  if (!slug) return Response.json({ error: "Missing story slug." }, { status: 400 });
+  const existing = await post(slug, true);
+  if (!existing) return Response.json({ error: "Story not found." }, { status: 404 });
+
+  const client = await db();
+  const tx = await client.transaction("write");
+  try {
+    await tx.execute({ sql: "DELETE FROM posts WHERE slug=?", args: [slug] });
+    if (existing.feedManaged || slug.startsWith("itmp-")) {
+      await tx.execute({
+        sql: "INSERT OR IGNORE INTO setup VALUES(?)",
+        args: ["deleted:" + slug],
+      });
+    }
+    await tx.commit();
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  } finally {
+    tx.close();
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/updates");
+  revalidatePath("/search");
+  return Response.json({ deleted: true, slug });
 }

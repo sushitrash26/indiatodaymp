@@ -4,6 +4,7 @@ import { posts } from "@/lib/store";
 import { desks } from "@/app/news";
 import { Plus, ArrowUpRight, FilePenLine } from "lucide-react";
 import { stamp } from "@/app/components";
+import DeleteStoryButton from "./delete-button";
 export default async function Desk({ searchParams }) {
   await requireEditor();
   const all = await posts(true),
@@ -58,9 +59,12 @@ export default async function Desk({ searchParams }) {
             </Link>
             <span className={"status " + s.status}>{s.status}</span>
             <small>{stamp(s.updated)}</small>
-            <Link aria-label="Edit story" href={"/admin/editor?id=" + s.slug}>
-              <ArrowUpRight size={17} />
-            </Link>
+            <div className="row-actions">
+              <Link aria-label="Edit story" href={"/admin/editor?id=" + s.slug}>
+                <ArrowUpRight size={17} />
+              </Link>
+              <DeleteStoryButton slug={s.slug} title={s.title} compact />
+            </div>
           </div>
         ))}
         {!items.length && <p>No stories in this view.</p>}

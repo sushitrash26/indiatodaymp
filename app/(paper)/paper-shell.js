@@ -9,15 +9,33 @@ import {
 import { Brand, stamp } from "@/app/components";
 import { LayoutView, LayoutText, PublicationMenu } from "@/app/layout-view";
 import { publishedLayout } from "@/lib/publication-layout";
+import { posts } from "@/lib/store";
 import AdPlaceholder from "@/app/ad-placeholder";
 import { cookies } from "next/headers";
 import ThemeSwitch from "./theme-switch";
 import Tracker from "@/app/tracker";
+import BookTurn from "./book-turn";
+import TopAudioBriefing from "./top-audio";
 import { Suspense } from "react";
 
 export default async function PaperShell({ children, preview = false }) {
   const { layout } = await publishedLayout();
   const dark = (await cookies()).get("paper_theme")?.value === "dark";
+  const allPosts = preview ? [] : await posts();
+  const featured = allPosts.find((s) => s.featured);
+  const demoLead = featured?.slug === "delimitation-debate" && featured.version === 1;
+  const lead = demoLead
+    ? allPosts.find((s) => s.feedManaged) || featured
+    : featured || allPosts[0];
+  const ordered = lead
+    ? [lead, ...allPosts.filter((s) => s.slug !== lead.slug)]
+    : allPosts;
+  const topFive = ordered.slice(0, 5).map(({ slug, title, summary, desk }) => ({
+    slug,
+    title,
+    summary: summary || "",
+    desk,
+  }));
   return (
     <LayoutView layout={layout} preview={preview}>
     <div className={preview ? "publication layout-preview" : "publication"}>
@@ -47,13 +65,14 @@ export default async function PaperShell({ children, preview = false }) {
           </Link>
         </div>
       </header>
+      {!preview && <TopAudioBriefing stories={topFive} />}
       <div className="wrap paper-body">
         <AdPlaceholder placement="header" />
         <div className="ad-rail rail-left"><AdPlaceholder placement="rail" /></div>
         <div className="ad-rail rail-right"><AdPlaceholder placement="rail" /></div>
-        <main id="content">
-          {children}
-        </main>
+        <Suspense fallback={<main id="content">{children}</main>}>
+          <BookTurn disabled={preview}>{children}</BookTurn>
+        </Suspense>
         <AdPlaceholder placement="footer" />
       </div>
       <footer>

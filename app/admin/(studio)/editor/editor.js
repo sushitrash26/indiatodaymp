@@ -33,6 +33,7 @@ import {
 import Link from "next/link";
 import ImageCropper from "./image-cropper";
 import ResizableImageView from "./resizable-image";
+import DeleteStoryButton from "../delete-button";
 
 const StoryImage = Image.extend({
   draggable: true,
@@ -423,6 +424,15 @@ export default function Editor({ initial }) {
                 ? "Save changes"
                 : "Publish story"}
           </button>
+          {post.slug && (
+            <DeleteStoryButton
+              slug={post.slug}
+              title={post.title}
+              disabled={busy}
+              redirectTo="/admin"
+              onError={setNotice}
+            />
+          )}
         </div>
       </div>
       <div role="status" className="notice">
